@@ -1,5 +1,5 @@
 {
-  "version": "1.2.2",
-  "release_notes": "v1.2.2 - Fixes for Memos server 26.10+.\n\nFixed:\n- Home and Archive showed nothing on Memos 26.10+: the list filter used the legacy numeric creator id, which the new filter syntax rejects.\n- Opening your profile returned 404 on Memos 26.10+.\n- Visibility labels are now translatable instead of hardcoded English.\n\nAdded: a crash log written to files/last_crash.txt and copied to the clipboard.",
-  "release_notes_zh": "v1.2.2 - 修复 Memos 服务端 26.10+ 上的问题。\n\n修复：\n- 在 Memos 26.10+ 服务端上，首页与归档列表为空：列表过滤仍使用旧版数字 creator id，新版过滤语法已不接受。\n- 在 Memos 26.10+ 服务端上，打开个人中心返回 404。\n- 可见性标签（公开/受保护/私密）改为可翻译文本，不再写死英文。\n\n新增：\n- 崩溃日志会写入 files/last_crash.txt 并复制到剪贴板，无需调试器即可反馈崩溃。\n"
+  "version": "1.2.3",
+  "release_notes": "v1.2.3 - Stability fix.\n\nFixed: the app crashed on startup (DateTimeParseException) when a memo had no display time. Memos 26.10+ no longer returns that field, so the timestamp now falls back to the create/update time, and an unparseable timestamp renders as blank instead of crashing.",
+  "release_notes_zh": "v1.2.3 - 稳定性修复。\n\n修复：当某条笔记没有显示时间时，应用启动即崩溃（DateTimeParseException）。Memos 26.10+ 已不再返回该字段，现在时间会回退到创建/更新时间；无法解析的时间将显示为空，不再导致崩溃。"
 }

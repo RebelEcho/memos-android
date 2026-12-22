@@ -20,9 +20,10 @@ fun MemoDto.toDomain() = Memo(
     name = name,
     uid = uid.ifBlank { name.substringAfterLast("/") },
     creator = creator,
-    createTime = createTime,
-    updateTime = updateTime,
-    displayTime = displayTime,
+    createTime = createTime.ifBlank { updateTime },
+    updateTime = updateTime.ifBlank { createTime },
+    // memos 26.10+ dropped `displayTime` from the API; fall back to create/update time.
+    displayTime = displayTime.ifBlank { createTime }.ifBlank { updateTime },
     content = content,
     visibility = visibility.toVisibility(),
     state = state.toMemoState(),

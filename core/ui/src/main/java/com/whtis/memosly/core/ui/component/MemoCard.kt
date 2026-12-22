@@ -46,7 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.whtis.memosly.core.ui.R
-import com.whtis.memosly.core.common.toLocalDateTime
+import com.whtis.memosly.core.common.toRelativeTimeOrEmpty
 import com.whtis.memosly.core.common.toRelativeTimeString
 import com.whtis.memosly.core.model.Memo
 import com.whtis.memosly.core.model.MemoRelationType
@@ -109,7 +109,7 @@ fun MemoCard(
         shadowElevation = 1.dp,
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            // Content area — clickable to navigate to detail
+            // Content area 鈥?clickable to navigate to detail
             Column(modifier = Modifier.clickable(onClick = onClick)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -134,7 +134,7 @@ fun MemoCard(
                             )
                         }
                         Text(
-                            text = memo.displayTime.toLocalDateTime().toRelativeTimeString(),
+                            text = memo.displayTime.toRelativeTimeOrEmpty(),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -238,7 +238,7 @@ fun MemoCard(
                 )
             }
 
-            // Interactive area — reactions, comment button (outside clickable area)
+            // Interactive area 鈥?reactions, comment button (outside clickable area)
             if (displayReactions.isNotEmpty() || commentCount > 0 || hasInteraction) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(

@@ -1,0 +1,3 @@
+v1.2.3 - Stability fix.
+
+Fixed: the app crashed on startup (DateTimeParseException) when a memo had no display time. Memos 26.10+ no longer returns that field, so the timestamp now falls back to the create/update time, and an unparseable timestamp renders as blank instead of crashing.

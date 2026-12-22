@@ -23,8 +23,8 @@ android {
 
     defaultConfig {
         applicationId = "com.whtis.memosly"
-        versionCode = 8
-        versionName = "1.2.2"
+        versionCode = 9
+        versionName = "1.2.3"
     }
 
     if (keystorePropertiesFile.exists()) {

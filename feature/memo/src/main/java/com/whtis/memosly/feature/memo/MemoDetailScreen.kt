@@ -62,7 +62,7 @@ import com.whtis.memosly.core.ui.R as UiR
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.whtis.memosly.core.common.toLocalDateTime
+import com.whtis.memosly.core.common.toRelativeTimeOrEmpty
 import com.whtis.memosly.core.common.toRelativeTimeString
 import com.whtis.memosly.core.markdown.MarkdownContent
 import com.whtis.memosly.core.model.Resource
@@ -153,7 +153,7 @@ internal fun MemoDetailScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = memo.displayTime.toLocalDateTime().toRelativeTimeString(),
+                                text = memo.displayTime.toRelativeTimeOrEmpty(),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -432,7 +432,7 @@ private fun CommentItem(comment: com.whtis.memosly.core.model.Memo, serverUrl: S
             .padding(vertical = 4.dp),
     ) {
         Text(
-            text = comment.displayTime.toLocalDateTime().toRelativeTimeString(),
+            text = comment.displayTime.toRelativeTimeOrEmpty(),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -2,13 +2,28 @@ package com.whtis.memosly.core.common
 
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-fun String.toLocalDateTime(): LocalDateTime {
-    val instant = Instant.parse(this)
-    return LocalDateTime.ofInstant(instant, ZoneId.systemDefault())
+/**
+ * Parses an RFC-3339 / ISO-8601 timestamp into [LocalDateTime].
+ * Returns `null` when the input is blank or cannot be parsed, so callers can
+ * degrade gracefully instead of crashing (memos 26.10+ may omit timestamps).
+ */
+fun String?.toLocalDateTimeOrNull(): LocalDateTime? {
+    val text = this?.trim().orEmpty()
+    if (text.isEmpty()) return null
+    return runCatching { LocalDateTime.ofInstant(Instant.parse(text), ZoneId.systemDefault()) }
+        .recoverCatching { OffsetDateTime.parse(text).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime() }
+        .recoverCatching { LocalDateTime.parse(text) }
+        .getOrNull()
 }
+
+fun String.toLocalDateTime(): LocalDateTime = toLocalDateTimeOrNull() ?: LocalDateTime.now()
+
+/** Relative time string that renders as empty when the timestamp is missing. */
+fun String?.toRelativeTimeOrEmpty(): String = toLocalDateTimeOrNull()?.toRelativeTimeString().orEmpty()
 
 fun LocalDateTime.toRelativeTimeString(): String {
     val now = LocalDateTime.now()
