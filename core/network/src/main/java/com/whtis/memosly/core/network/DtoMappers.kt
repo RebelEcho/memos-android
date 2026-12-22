@@ -78,11 +78,21 @@ fun AccessTokenDto.toDomain() = UserAccessToken(
     expiresAt = expiresAt ?: "",
 )
 
-fun UserStatsDto.toDomain() = UserStats(
-    memoDisplayTimestamps = memoDisplayTimestamps ?: emptyList(),
-    memoTypeStats = memoTypeStats ?: emptyMap(),
-    tagCount = tagCount ?: emptyMap(),
-)
+fun UserStatsDto.toDomain(): UserStats {
+    // memos >= 26.10 reports `totalMemoCount` and may send only create/update
+    // timestamps; older servers send `memoDisplayTimestamps`. Prefer the count,
+    // fall back to whichever timestamp array is present, then to its size.
+    val timestamps = memoDisplayTimestamps
+        ?: memoCreatedTimestamps
+        ?: memoUpdatedTimestamps
+        ?: emptyList()
+    return UserStats(
+        totalMemoCount = totalMemoCount ?: timestamps.size,
+        memoDisplayTimestamps = timestamps,
+        memoTypeStats = memoTypeStats ?: emptyMap(),
+        tagCount = tagCount ?: tagCounts ?: emptyMap(),
+    )
+}
 
 fun WebhookDto.toDomain() = Webhook(
     id = id,

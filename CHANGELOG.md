@@ -5,6 +5,25 @@ All notable changes to Memosly will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.4] - 2026-12-23
+
+### Fixed
+- **Every statistic on the profile screen read 0 on Memos server 26.10+.**
+  The new API reports a flat `totalMemoCount` and no longer returns the
+  `memoDisplayTimestamps` array the screen was counting, so the memo total
+  silently collapsed to zero; tag counts moved to `tagCounts`, and the
+  timestamp array may now arrive as created/updated times instead. The app
+  reads the count first and falls back through each older field in turn, so
+  neither server shape shows an empty profile.
+- **The compose button on the home tab sat too low and looked misaligned.**
+  It is now a standard docked FAB (56 dp) whose vertical centre rests on the
+  top edge of the navigation bar, and the placeholder tab underneath no
+  longer paints a hidden icon, selection pill, or shadow behind it.
+
+### Changed
+- The "Support author" entry now opens the maintainer's own GitHub profile
+  instead of the project repository.
+
 ## [1.2.3] - 2026-12-23
 
 ### Fixed
@@ -156,6 +175,8 @@ Initial open source release.
 - Compatible with Memos server **v0.24**, **v0.25**, and **v0.26**
   (version-aware API handling, selected at login).
 
+[1.2.4]: https://github.com/whtis/memosly-android/releases/tag/v1.2.4
+[1.2.3]: https://github.com/whtis/memosly-android/releases/tag/v1.2.3
 [1.2.2]: https://github.com/whtis/memosly-android/releases/tag/v1.2.2
 [1.2.1]: https://github.com/whtis/memosly-android/releases/tag/v1.2.1
 [1.2.0]: https://github.com/whtis/memosly-android/releases/tag/v1.2.0

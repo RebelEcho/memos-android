@@ -148,7 +148,7 @@ internal fun ProfileScreen(
                             Text(text = stringResource(UiR.string.statistics), style = MaterialTheme.typography.titleMedium)
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = stringResource(UiR.string.total_memos, stats.memoDisplayTimestamps.size),
+                                text = stringResource(UiR.string.total_memos, stats.totalMemoCount),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                             Spacer(modifier = Modifier.height(4.dp))
@@ -293,7 +293,7 @@ internal fun ProfileScreen(
                                 viewModel.logSupportAuthorClick()
                                 val intent = Intent(
                                     Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/whtis/memosly-android"),
+                                    Uri.parse("https://github.com/RebelEcho"),
                                 )
                                 context.startActivity(intent)
                             },

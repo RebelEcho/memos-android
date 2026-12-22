@@ -29,9 +29,16 @@ data class UpdateUserRequest(
 
 @JsonClass(generateAdapter = true)
 data class UserStatsDto(
-    val memoDisplayTimestamps: List<String>?,
-    val memoTypeStats: Map<String, Int>?,
-    val tagCount: Map<String, Int>?,
+    // memos >= 26.10 returns a flat `totalMemoCount` instead of a timestamp array,
+    // and moved the tag/memo-type counters under a longer name. Every field is
+    // optional so the adapter survives whichever shape the server sends.
+    val totalMemoCount: Int? = null,
+    val memoDisplayTimestamps: List<String>? = null,
+    val memoCreatedTimestamps: List<String>? = null,
+    val memoUpdatedTimestamps: List<String>? = null,
+    val memoTypeStats: Map<String, Int>? = null,
+    val tagCount: Map<String, Int>? = null,
+    val tagCounts: Map<String, Int>? = null,
 )
 
 @JsonClass(generateAdapter = true)

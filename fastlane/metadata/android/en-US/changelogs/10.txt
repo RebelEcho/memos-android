@@ -1,0 +1,3 @@
+Fixed: profile statistics all showed 0 on Memos server 26.10+; the total is now read from the count the server reports, with a fallback for older versions.
+Fixed: the compose (+) button on the home tab sat too low; it is now a standard docked button centred on the navigation bar edge.
+Changed: the "Support author" entry opens the maintainer's GitHub profile.

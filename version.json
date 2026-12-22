@@ -1,5 +1,5 @@
 {
-  "version": "1.2.3",
-  "release_notes": "v1.2.3 - Stability fix.\n\nFixed: the app crashed on startup (DateTimeParseException) when a memo had no display time. Memos 26.10+ no longer returns that field, so the timestamp now falls back to the create/update time, and an unparseable timestamp renders as blank instead of crashing.",
-  "release_notes_zh": "v1.2.3 - 稳定性修复。\n\n修复：当某条笔记没有显示时间时，应用启动即崩溃（DateTimeParseException）。Memos 26.10+ 已不再返回该字段，现在时间会回退到创建/更新时间；无法解析的时间将显示为空，不再导致崩溃。"
+  "version": "1.2.4",
+  "release_notes": "v1.2.4 - Profile stats and home button fixes.\n\nFixed: every number on the profile screen showed 0 on Memos server 26.10+, because the new API reports totalMemoCount and no longer sends the timestamp array the screen was counting. Fixed: the compose (+) button on the home tab sat too low; it is now a standard docked button centred on the top edge of the navigation bar. Changed: the \"Support author\" entry now opens the maintainer's GitHub profile.",
+  "release_notes_zh": "v1.2.4 - 个人中心统计与首页按钮修复。\n\n修复：在 Memos 26.10+ 服务器上，个人中心统计全部显示为 0（新接口返回 totalMemoCount，不再返回原先用于计数的数组）。修复：首页底部发动态 + 号按钮位置偏低，现改为标准停靠样式，按钮垂直中心正好压在导航栏顶边上。变更：支持作者链接改为维护者本人的 GitHub 主页。"
 }
