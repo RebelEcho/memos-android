@@ -122,5 +122,5 @@ class UserRepositoryImpl @Inject constructor(
         webhookApi.createWebhook(CreateWebhookRequest(name, url)).toDomain()
 
     override suspend fun deleteWebhook(id: Int) =
-        webhookApi.deleteWebhook(id.toString())
+        webhookApi.deleteWebhook(id)
 }
