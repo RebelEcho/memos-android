@@ -1,0 +1,1 @@
+v1.2.5 - Comments now run on Artalk: the app shows and posts into the same thread as the website. Replies nest under the comment they answer, counts match the site, and anonymous posting keeps your name, email and link on the device.

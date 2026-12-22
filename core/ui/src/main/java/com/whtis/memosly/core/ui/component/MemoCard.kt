@@ -75,6 +75,7 @@ fun MemoCard(
     reactionOverrides: List<Reaction>? = null,
     commentPreviews: List<Memo> = emptyList(),
     creatorNames: Map<String, String> = emptyMap(),
+    commentCountOverride: Int? = null,
     onMediaClick: ((ViewableMedia) -> Unit)? = null,
     onEdit: (() -> Unit)? = null,
     onArchive: (() -> Unit)? = null,
@@ -88,7 +89,8 @@ fun MemoCard(
         )
     },
 ) {
-    val commentCount = memo.relations.count { it.type == MemoRelationType.COMMENT }
+    val commentCount = commentCountOverride
+        ?: memo.relations.count { it.type == MemoRelationType.COMMENT }
     val displayContent = remember(memo.content, memo.tags) {
         stripInlineTags(stripImageMarkdown(memo.content), memo.tags)
     }

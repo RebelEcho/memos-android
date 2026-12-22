@@ -16,6 +16,9 @@ abstract class DataModule {
     abstract fun bindMemoRepository(impl: MemoRepositoryImpl): MemoRepository
 
     @Binds
+    abstract fun bindCommentRepository(impl: CommentRepositoryImpl): CommentRepository
+
+    @Binds
     abstract fun bindResourceRepository(impl: ResourceRepositoryImpl): ResourceRepository
 
     @Binds

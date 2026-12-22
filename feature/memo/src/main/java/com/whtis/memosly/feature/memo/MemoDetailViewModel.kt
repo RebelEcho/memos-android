@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.whtis.memosly.core.data.repository.AuthRepository
+import com.whtis.memosly.core.data.repository.CommentRepository
 import com.whtis.memosly.core.data.repository.MemoRepository
 import com.whtis.memosly.core.model.Memo
 import com.whtis.memosly.core.model.Reaction
@@ -30,6 +31,7 @@ data class MemoDetailUiState(
 class MemoDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val memoRepository: MemoRepository,
+    private val commentRepository: CommentRepository,
     private val authRepository: AuthRepository,
     private val tokenManager: TokenManager,
 ) : ViewModel() {
@@ -68,7 +70,7 @@ class MemoDetailViewModel @Inject constructor(
                     isLoading = false,
                 )
                 val comments = try {
-                    memoRepository.getComments(memoId)
+                    commentRepository.getComments(memoId)
                 } catch (_: Exception) {
                     emptyList()
                 }
@@ -88,26 +90,29 @@ class MemoDetailViewModel @Inject constructor(
 
     fun sendComment() {
         val text = _uiState.value.commentText.trim()
-        if (text.isBlank()) return
+        if (text.isBlank() || _uiState.value.isSendingComment) return
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSendingComment = true)
             try {
-                val newComment = memoRepository.createComment(memoId, text)
+                commentRepository.createComment(memoId, text)
                 // Clear input immediately after successful creation
                 hasChanges = true
+                val comments = try {
+                    commentRepository.getComments(memoId)
+                } catch (_: Exception) {
+                    _uiState.value.comments
+                }
                 _uiState.value = _uiState.value.copy(
                     commentText = "",
                     isSendingComment = false,
-                    comments = _uiState.value.comments + newComment,
+                    comments = comments,
                 )
-                // Then reload full comment list in background
-                try {
-                    val comments = memoRepository.getComments(memoId)
-                    _uiState.value = _uiState.value.copy(comments = comments)
-                } catch (_: Exception) {}
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(isSendingComment = false)
+                _uiState.value = _uiState.value.copy(
+                    isSendingComment = false,
+                    error = e.message ?: COMMENT_SEND_FAILED,
+                )
             }
         }
     }
@@ -163,5 +168,9 @@ class MemoDetailViewModel @Inject constructor(
                 onDeleted()
             } catch (_: Exception) {}
         }
+    }
+
+    private companion object {
+        const val COMMENT_SEND_FAILED = "评论发送失败"
     }
 }

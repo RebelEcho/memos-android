@@ -51,6 +51,9 @@ internal fun ExploreScreen(
     val emojiPickerMemoId by viewModel.emojiPickerMemoId.collectAsStateWithLifecycle()
     val commentSheetMemoId by viewModel.commentSheetMemoId.collectAsStateWithLifecycle()
     val commentPreviews by viewModel.commentPreviews.collectAsStateWithLifecycle()
+    val commentCounts by viewModel.commentCounts.collectAsStateWithLifecycle()
+    val commentSubmitting by viewModel.commentSubmitting.collectAsStateWithLifecycle()
+    val commentError by viewModel.commentError.collectAsStateWithLifecycle()
     val memos = viewModel.memos.collectAsLazyPagingItems()
     val scrollToTop by viewModel.scrollToTop.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -118,6 +121,7 @@ internal fun ExploreScreen(
                 emojiPickerMemoId = emojiPickerMemoId,
                 reactionOverrides = reactionOverrides,
                 commentPreviews = commentPreviews,
+                commentCounts = commentCounts,
                 onLoadComments = { viewModel.loadCommentPreviews(it) },
                 onRefresh = {
                     viewModel.refresh()
@@ -134,7 +138,12 @@ internal fun ExploreScreen(
     commentSheetMemoId?.let { memoId ->
         CommentBottomSheet(
             onSend = { content -> viewModel.sendComment(memoId, content) },
-            onDismiss = { viewModel.closeCommentSheet() },
+            onDismiss = {
+                viewModel.clearCommentError()
+                viewModel.closeCommentSheet()
+            },
+            isSubmitting = commentSubmitting,
+            errorMessage = commentError,
         )
     }
 

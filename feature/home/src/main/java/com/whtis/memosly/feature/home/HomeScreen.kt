@@ -90,6 +90,9 @@ internal fun HomeScreen(
     val emojiPickerMemoId by viewModel.emojiPickerMemoId.collectAsStateWithLifecycle()
     val commentSheetMemoId by viewModel.commentSheetMemoId.collectAsStateWithLifecycle()
     val commentPreviews by viewModel.commentPreviews.collectAsStateWithLifecycle()
+    val commentCounts by viewModel.commentCounts.collectAsStateWithLifecycle()
+    val commentSubmitting by viewModel.commentSubmitting.collectAsStateWithLifecycle()
+    val commentError by viewModel.commentError.collectAsStateWithLifecycle()
     val creatorNames by viewModel.creatorNames.collectAsStateWithLifecycle()
     val memos = viewModel.memos.collectAsLazyPagingItems()
     val scrollToTop by viewModel.scrollToTop.collectAsStateWithLifecycle()
@@ -192,6 +195,7 @@ internal fun HomeScreen(
                     emojiPickerMemoId = emojiPickerMemoId,
                     reactionOverrides = reactionOverrides,
                     commentPreviews = commentPreviews,
+                    commentCounts = commentCounts,
                     onLoadComments = { viewModel.loadCommentPreviews(it) },
                     onRefresh = {
                         viewModel.refresh()
@@ -209,7 +213,12 @@ internal fun HomeScreen(
     commentSheetMemoId?.let { memoId ->
         CommentBottomSheet(
             onSend = { content -> viewModel.sendComment(memoId, content) },
-            onDismiss = { viewModel.closeCommentSheet() },
+            onDismiss = {
+                viewModel.clearCommentError()
+                viewModel.closeCommentSheet()
+            },
+            isSubmitting = commentSubmitting,
+            errorMessage = commentError,
         )
     }
 
@@ -269,6 +278,7 @@ fun MemoList(
     emojiPickerMemoId: String? = null,
     reactionOverrides: Map<String, List<Reaction>> = emptyMap(),
     commentPreviews: Map<String, List<Memo>> = emptyMap(),
+    commentCounts: Map<String, Int> = emptyMap(),
     onLoadComments: ((List<Memo>) -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
     onMediaClick: ((ViewableMedia) -> Unit)? = null,
@@ -336,6 +346,7 @@ fun MemoList(
                     reactionOverrides = reactionOverrides[memo.uid],
                     commentPreviews = commentPreviews[memo.uid] ?: emptyList(),
                     creatorNames = creatorNames,
+                    commentCountOverride = commentCounts[memo.uid],
                     onMediaClick = onMediaClick,
                     onEdit = onEditMemo?.let { callback -> { callback(memo.uid) } },
                     onArchive = onArchiveMemo?.let { callback -> { callback(memo.uid) } },
@@ -367,6 +378,8 @@ fun MemoList(
 fun CommentBottomSheet(
     onSend: (String) -> Unit,
     onDismiss: () -> Unit,
+    isSubmitting: Boolean = false,
+    errorMessage: String? = null,
 ) {
     val sheetState = rememberModalBottomSheetState()
     var text by remember { mutableStateOf("") }
@@ -375,37 +388,57 @@ fun CommentBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .padding(bottom = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text(stringResource(UiR.string.write_comment_placeholder)) },
-                singleLine = false,
-                maxLines = 3,
-                shape = MemosShapes.Input,
-            )
-            IconButton(
-                onClick = {
-                    if (text.isNotBlank()) {
-                        onSend(text.trim())
-                    }
-                },
-                enabled = text.isNotBlank(),
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.Send,
-                    contentDescription = stringResource(UiR.string.send_comment),
-                    tint = if (text.isNotBlank()) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            if (!errorMessage.isNullOrBlank()) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text(stringResource(UiR.string.write_comment_placeholder)) },
+                    singleLine = false,
+                    maxLines = 3,
+                    shape = MemosShapes.Input,
+                    enabled = !isSubmitting,
+                )
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    IconButton(
+                        onClick = {
+                            if (text.isNotBlank()) {
+                                onSend(text.trim())
+                            }
+                        },
+                        enabled = text.isNotBlank(),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Send,
+                            contentDescription = stringResource(UiR.string.send_comment),
+                            tint = if (text.isNotBlank()) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
     }

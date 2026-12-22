@@ -5,6 +5,16 @@ All notable changes to Memosly will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.5] - 2026-12-23
+### Added
+- Comment panel now talks to Artalk instead of the memos comment API, so the app shows the very thread the website shows: comments written on the web appear in the app, and comments written in the app appear on the web.
+- Threads render roots in posting order with every reply nested right under its parent, and replies are prefixed with the author they answer so the nesting stays readable in the flat list.
+- Cards and the comment sheet read their comment count from Artalk page stats, so the badge matches the number of comments the site actually holds.
+- Anonymous commenting backed by a locally persisted name / email / link identity; posts fall back to the "匿名访客" identity until one is saved.
+
+### Changed
+- Sending a comment now locks the input and shows a spinner while the request is in flight, and surfaces the failure reason inside the sheet instead of silently doing nothing.
+
 ## [1.2.4] - 2026-12-23
 
 ### Fixed
@@ -175,6 +185,7 @@ Initial open source release.
 - Compatible with Memos server **v0.24**, **v0.25**, and **v0.26**
   (version-aware API handling, selected at login).
 
+[1.2.5]: https://github.com/RebelEcho/memos-android/releases/tag/v1.2.5
 [1.2.4]: https://github.com/whtis/memosly-android/releases/tag/v1.2.4
 [1.2.3]: https://github.com/whtis/memosly-android/releases/tag/v1.2.3
 [1.2.2]: https://github.com/whtis/memosly-android/releases/tag/v1.2.2

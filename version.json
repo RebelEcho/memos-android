@@ -1,5 +1,5 @@
 {
-  "version": "1.2.4",
-  "release_notes": "v1.2.4 - Profile stats and home button fixes.\n\nFixed: every number on the profile screen showed 0 on Memos server 26.10+, because the new API reports totalMemoCount and no longer sends the timestamp array the screen was counting. Fixed: the compose (+) button on the home tab sat too low; it is now a standard docked button centred on the top edge of the navigation bar. Changed: the \"Support author\" entry now opens the maintainer's GitHub profile.",
-  "release_notes_zh": "v1.2.4 - 个人中心统计与首页按钮修复。\n\n修复：在 Memos 26.10+ 服务器上，个人中心统计全部显示为 0（新接口返回 totalMemoCount，不再返回原先用于计数的数组）。修复：首页底部发动态 + 号按钮位置偏低，现改为标准停靠样式，按钮垂直中心正好压在导航栏顶边上。变更：支持作者链接改为维护者本人的 GitHub 主页。"
+  "version": "1.2.5",
+  "release_notes": "v1.2.5 - Comments now run on Artalk. The comment panel reads and writes the same thread the website uses, so comments made on the site show up in the app and vice versa. Replies are nested under the comment they answer, comment counts come from Artalk page stats and match the site, and anonymous commenting keeps your name, email and link saved on the device. Sending a comment now shows progress and reports failures in the sheet.",
+  "release_notes_zh": "v1.2.5 - 评论改为接入 Artalk。评论面板与网页端读写同一条评论线程，网页上的评论会出现在 App 里，App 发的评论也会出现在网页上。回复按楼层嵌套显示在被回复的评论下方，评论数取自 Artalk 页面统计，与站点一致；匿名评论会把昵称、邮箱、网址保存在本机，默认以“匿名访客”发布。发送评论时输入框会显示进度，失败会在面板内提示原因。"
 }

@@ -6,13 +6,14 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.whtis.memosly.core.common.AnalyticsHelper
 import com.whtis.memosly.core.common.escapeCelStringLiteral
+import com.whtis.memosly.core.data.repository.ARTALK_CREATOR_PREFIX
 import com.whtis.memosly.core.data.repository.AuthRepository
+import com.whtis.memosly.core.data.repository.CommentRepository
 import com.whtis.memosly.core.data.repository.MemoRepository
 import com.whtis.memosly.core.data.repository.UserRepository
 import com.whtis.memosly.core.network.ServerVersion
 import com.whtis.memosly.core.network.TokenManager
 import com.whtis.memosly.core.model.Memo
-import com.whtis.memosly.core.model.MemoRelationType
 import com.whtis.memosly.core.model.Reaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +31,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
     private val memoRepository: MemoRepository,
+    private val commentRepository: CommentRepository,
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val tokenManager: TokenManager,
@@ -57,6 +59,15 @@ class ExploreViewModel @Inject constructor(
 
     private val _commentPreviews = MutableStateFlow<Map<String, List<Memo>>>(emptyMap())
     val commentPreviews: StateFlow<Map<String, List<Memo>>> = _commentPreviews.asStateFlow()
+
+    private val _commentCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val commentCounts: StateFlow<Map<String, Int>> = _commentCounts.asStateFlow()
+
+    private val _commentSubmitting = MutableStateFlow(false)
+    val commentSubmitting: StateFlow<Boolean> = _commentSubmitting.asStateFlow()
+
+    private val _commentError = MutableStateFlow<String?>(null)
+    val commentError: StateFlow<String?> = _commentError.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -89,7 +100,9 @@ class ExploreViewModel @Inject constructor(
     }
 
     fun resolveCreators(creators: List<String>) {
-        val unknown = creators.filter { it.isNotBlank() && it !in _creatorNames.value }
+        val unknown = creators.filter {
+            it.isNotBlank() && !it.startsWith(ARTALK_CREATOR_PREFIX) && it !in _creatorNames.value
+        }
         if (unknown.isEmpty()) return
         viewModelScope.launch {
             for (creator in unknown.distinct()) {
@@ -111,6 +124,7 @@ class ExploreViewModel @Inject constructor(
     fun refresh() {
         _reactionOverrides.value = emptyMap()
         _commentPreviews.value = emptyMap()
+        _commentCounts.value = emptyMap()
         _creatorNames.value = emptyMap()
         _refreshTrigger.value++
     }
@@ -125,18 +139,25 @@ class ExploreViewModel @Inject constructor(
     }
 
     fun loadCommentPreviews(memos: List<Memo>) {
-        val memosWithComments = memos.filter { memo ->
-            memo.relations.any { it.type == MemoRelationType.COMMENT } &&
-                memo.uid !in _commentPreviews.value
-        }
-        if (memosWithComments.isEmpty()) return
+        if (memos.isEmpty()) return
         viewModelScope.launch {
-            for (memo in memosWithComments) {
+            val uncounted = memos.map { it.uid }.filter { it !in _commentCounts.value }
+            if (uncounted.isNotEmpty()) {
                 try {
-                    val comments = memoRepository.getComments(memo.uid)
+                    val counts = commentRepository.getCommentCounts(uncounted)
+                    if (counts.isNotEmpty()) {
+                        _commentCounts.value = _commentCounts.value + counts
+                    }
+                } catch (_: Exception) {}
+            }
+            val targets = memos.filter { memo ->
+                memo.uid !in _commentPreviews.value && (_commentCounts.value[memo.uid] ?: 0) > 0
+            }
+            for (memo in targets) {
+                try {
+                    val comments = commentRepository.getComments(memo.uid)
                     _commentPreviews.value = _commentPreviews.value +
                         (memo.uid to comments.take(3))
-                    resolveCreators(comments.take(3).map { it.creator })
                 } catch (_: Exception) {}
             }
         }
@@ -194,22 +215,29 @@ class ExploreViewModel @Inject constructor(
     }
 
     fun sendComment(memoUid: String, content: String) {
-        if (content.isBlank()) return
+        if (content.isBlank() || _commentSubmitting.value) return
         viewModelScope.launch {
+            _commentSubmitting.value = true
+            _commentError.value = null
             try {
-                val newComment = memoRepository.createComment(memoUid, content)
+                commentRepository.createComment(memoUid, content)
                 _commentSheetMemoId.value = null
-                // Immediately show the new comment in previews
-                val existing = _commentPreviews.value[memoUid] ?: emptyList()
-                _commentPreviews.value = _commentPreviews.value +
-                    (memoUid to (existing + newComment).takeLast(3))
-                // Then reload full list in background
-                try {
-                    val comments = memoRepository.getComments(memoUid)
-                    _commentPreviews.value = _commentPreviews.value +
-                        (memoUid to comments.take(3))
-                } catch (_: Exception) {}
-            } catch (_: Exception) {}
+                val comments = commentRepository.getComments(memoUid)
+                _commentPreviews.value = _commentPreviews.value + (memoUid to comments.take(3))
+                _commentCounts.value = _commentCounts.value + (memoUid to comments.size)
+            } catch (e: Exception) {
+                _commentError.value = e.message ?: COMMENT_SEND_FAILED
+            } finally {
+                _commentSubmitting.value = false
+            }
         }
+    }
+
+    fun clearCommentError() {
+        _commentError.value = null
+    }
+
+    private companion object {
+        const val COMMENT_SEND_FAILED = "评论发送失败"
     }
 }
