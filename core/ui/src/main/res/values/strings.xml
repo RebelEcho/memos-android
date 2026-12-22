@@ -157,4 +157,10 @@
 
     <string name="failed_to_load_memo">Failed to load memo</string>
     <string name="failed_to_load_notifications">Failed to load notifications</string>
+
+    <!-- Visibility -->
+    <string name="visibility_public">Public</string>
+    <string name="visibility_protected">Protected</string>
+    <string name="visibility_private">Private</string>
+    <string name="visibility_unknown">Unknown</string>
 </resources>

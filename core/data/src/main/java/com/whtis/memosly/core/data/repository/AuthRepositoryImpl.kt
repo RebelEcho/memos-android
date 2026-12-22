@@ -66,7 +66,7 @@ class AuthRepositoryImpl @Inject constructor(
         sessionPreferences.serverUrl = serverUrl
         _currentUser.value = user
         _isAuthenticated.value = true
-        sessionPreferences.userId = user.id
+        sessionPreferences.userId = user.numericId
         return user
     }
 
@@ -208,7 +208,7 @@ class AuthRepositoryImpl @Inject constructor(
             // Token is valid — persist everything
             sessionPreferences.serverUrl = serverUrl
             sessionPreferences.accessToken = cleanToken
-            sessionPreferences.userId = user.id
+            sessionPreferences.userId = user.numericId
             _currentUser.value = user
             _isAuthenticated.value = true
             return user
@@ -223,7 +223,7 @@ class AuthRepositoryImpl @Inject constructor(
                     sessionPreferences.serverVersion = ServerVersion.V26X.name
                     sessionPreferences.serverUrl = serverUrl
                     sessionPreferences.accessToken = cleanToken
-                    sessionPreferences.userId = user.id
+                    sessionPreferences.userId = user.numericId
                     _currentUser.value = user
                     _isAuthenticated.value = true
                     return user

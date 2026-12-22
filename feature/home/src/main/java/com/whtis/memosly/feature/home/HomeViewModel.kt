@@ -95,8 +95,8 @@ class HomeViewModel @Inject constructor(
     ) { filter, archived, query, _ ->
         Triple(filter, archived, query)
     }.flatMapLatest { (filter, archived, query) ->
-        val userId = authRepository.currentUser.value?.id
-        val combinedFilter = buildFilter(filter, query, userId)
+        val currentUser = authRepository.currentUser.value
+        val combinedFilter = buildFilter(filter, query, currentUser)
         memoRepository.getMemosPaged(
             filter = combinedFilter,
             state = if (archived) "ARCHIVED" else null,
@@ -176,9 +176,10 @@ class HomeViewModel @Inject constructor(
         if (unknown.isEmpty()) return
         viewModelScope.launch {
             for (creator in unknown.distinct()) {
-                val id = creator.substringAfterLast("/").toIntOrNull() ?: continue
+                val resourceId = creator.substringAfterLast("/")
+                if (resourceId.isBlank()) continue
                 try {
-                    val user = userRepository.getUser(id)
+                    val user = userRepository.getUser(resourceId)
                     _creatorNames.value = _creatorNames.value +
                         (creator to user.nickname.ifBlank { user.username })
                 } catch (_: Exception) {}
@@ -268,9 +269,17 @@ class HomeViewModel @Inject constructor(
         _filter.value = if (parts.isEmpty()) null else parts.joinToString(" && ")
     }
 
-    private fun buildFilter(tagFilter: String?, searchQuery: String, userId: Int?): String? {
+    private fun buildFilter(tagFilter: String?, searchQuery: String, user: User?): String? {
         val parts = mutableListOf<String>()
-        userId?.let { parts.add("creator_id == $it") }
+        // Legacy servers only expose the numeric creator id, while memos >= 26.10
+        // dropped numeric ids entirely and matches on the username instead.
+        user?.let {
+            if (tokenManager.serverVersion.value.isModernApi) {
+                parts.add("creator == \"${it.username.escapeCelStringLiteral()}\"")
+            } else {
+                parts.add("creator_id == ${it.numericId}")
+            }
+        }
         tagFilter?.let { parts.add(it) }
         if (searchQuery.isNotBlank()) {
             parts.add("content.contains(\"${searchQuery.escapeCelStringLiteral()}\")")

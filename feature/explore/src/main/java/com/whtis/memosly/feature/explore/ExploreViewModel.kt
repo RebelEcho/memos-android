@@ -93,9 +93,10 @@ class ExploreViewModel @Inject constructor(
         if (unknown.isEmpty()) return
         viewModelScope.launch {
             for (creator in unknown.distinct()) {
-                val id = creator.substringAfterLast("/").toIntOrNull() ?: continue
+                val resourceId = creator.substringAfterLast("/")
+                if (resourceId.isBlank()) continue
                 try {
-                    val user = userRepository.getUser(id)
+                    val user = userRepository.getUser(resourceId)
                     _creatorNames.value = _creatorNames.value + (creator to user.nickname.ifBlank { user.username })
                 } catch (_: Exception) {
                     // Silently skip — will show fallback ID

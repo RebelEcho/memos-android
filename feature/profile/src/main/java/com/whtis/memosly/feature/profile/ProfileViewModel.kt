@@ -83,9 +83,9 @@ class ProfileViewModel @Inject constructor(
             try {
                 val user = authRepository.currentUser.value
                 if (user != null) {
-                    val stats = userRepository.getUserStats(user.id)
-                    val tokens = try { userRepository.listAccessTokens(user.id) } catch (_: Exception) { emptyList() }
-                    val webhooks = try { userRepository.listWebhooks(user.id) } catch (_: Exception) { emptyList() }
+                    val stats = userRepository.getUserStats(user.resourceId)
+                    val tokens = try { userRepository.listAccessTokens(user.resourceId) } catch (_: Exception) { emptyList() }
+                    val webhooks = try { userRepository.listWebhooks(user.resourceId) } catch (_: Exception) { emptyList() }
                     val isAdmin = user.role == UserRole.HOST || user.role == UserRole.ADMIN
 
                     var wsProfile: WorkspaceProfile? = null
@@ -121,8 +121,8 @@ class ProfileViewModel @Inject constructor(
         val user = _uiState.value.user ?: return
         viewModelScope.launch {
             try {
-                userRepository.deleteAccessToken(user.id, token)
-                val tokens = userRepository.listAccessTokens(user.id)
+                userRepository.deleteAccessToken(user.resourceId, token)
+                val tokens = userRepository.listAccessTokens(user.resourceId)
                 _uiState.value = _uiState.value.copy(accessTokens = tokens)
             } catch (_: Exception) {}
         }
@@ -133,7 +133,7 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 userRepository.deleteWebhook(id)
-                val webhooks = userRepository.listWebhooks(user.id)
+                val webhooks = userRepository.listWebhooks(user.resourceId)
                 _uiState.value = _uiState.value.copy(webhooks = webhooks)
             } catch (_: Exception) {}
         }

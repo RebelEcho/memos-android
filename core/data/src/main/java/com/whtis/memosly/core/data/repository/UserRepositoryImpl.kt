@@ -27,17 +27,17 @@ class UserRepositoryImpl @Inject constructor(
     private val version: ServerVersion
         get() = tokenManager.serverVersion.value
 
-    override suspend fun getUser(id: Int): User =
-        userApi.getUser(id.toString()).toDomain()
+    override suspend fun getUser(id: String): User =
+        userApi.getUser(id).toDomain()
 
     override suspend fun updateUser(
-        id: Int,
+        id: String,
         nickname: String?,
         email: String?,
         avatarUrl: String?,
         description: String?,
     ): User = userApi.updateUser(
-        id.toString(),
+        id,
         UpdateUserRequest(
             nickname = nickname,
             email = email,
@@ -46,17 +46,17 @@ class UserRepositoryImpl @Inject constructor(
         ),
     ).toDomain()
 
-    override suspend fun getUserStats(id: Int): UserStats =
+    override suspend fun getUserStats(id: String): UserStats =
         when (version) {
-            ServerVersion.V024 -> userApi.getUserStats(id.toString())
+            ServerVersion.V024 -> userApi.getUserStats(id)
             // v0.25 + v0.26 both use :getStats
-            else -> userApi.getUserStatsV026(id.toString())
+            else -> userApi.getUserStatsV026(id)
         }.toDomain()
 
-    override suspend fun listAccessTokens(id: Int): List<UserAccessToken> {
+    override suspend fun listAccessTokens(id: String): List<UserAccessToken> {
         // memos >= 26.10: personal access tokens, different payload shape
         if (version == ServerVersion.V26X) {
-            return userApi.listPersonalAccessTokensModern(id.toString())
+            return userApi.listPersonalAccessTokensModern(id)
                 .personalAccessTokens
                 .map { dto ->
                     AccessTokenDto(
@@ -72,34 +72,34 @@ class UserRepositoryImpl @Inject constructor(
                 }
         }
         return when (version) {
-            ServerVersion.V024 -> userApi.listAccessTokens(id.toString())
-            ServerVersion.V025 -> userApi.listAccessTokensV025(id.toString())
-            else -> userApi.listAccessTokensV026(id.toString())
+            ServerVersion.V024 -> userApi.listAccessTokens(id)
+            ServerVersion.V025 -> userApi.listAccessTokensV025(id)
+            else -> userApi.listAccessTokensV026(id)
         }.accessTokens.map { it.toDomain() }
     }
 
-    override suspend fun createAccessToken(id: Int, description: String, expiresAt: String?) {
+    override suspend fun createAccessToken(id: String, description: String, expiresAt: String?) {
         val req = CreateAccessTokenRequest(description, expiresAt)
         when (version) {
-            ServerVersion.V024 -> userApi.createAccessToken(id.toString(), req)
-            ServerVersion.V025 -> userApi.createAccessTokenV025(id.toString(), req)
-            ServerVersion.V026 -> userApi.createAccessTokenV026(id.toString(), req)
+            ServerVersion.V024 -> userApi.createAccessToken(id, req)
+            ServerVersion.V025 -> userApi.createAccessTokenV025(id, req)
+            ServerVersion.V026 -> userApi.createAccessTokenV026(id, req)
             ServerVersion.V26X -> {
                 val days = expiresAt?.let { daysUntil(it) } ?: 0
                 userApi.createPersonalAccessTokenModern(
-                    id.toString(),
+                    id,
                     CreatePersonalAccessTokenRequestModern(description = description, expiresInDays = days),
                 )
             }
         }
     }
 
-    override suspend fun deleteAccessToken(id: Int, token: String) =
+    override suspend fun deleteAccessToken(id: String, token: String) =
         when (version) {
-            ServerVersion.V024 -> userApi.deleteAccessToken(id.toString(), token)
-            ServerVersion.V025 -> userApi.deleteAccessTokenV025(id.toString(), token)
-            ServerVersion.V026 -> userApi.deleteAccessTokenV026(id.toString(), token)
-            ServerVersion.V26X -> userApi.deleteAccessTokenV026(id.toString(), token)
+            ServerVersion.V024 -> userApi.deleteAccessToken(id, token)
+            ServerVersion.V025 -> userApi.deleteAccessTokenV025(id, token)
+            ServerVersion.V026 -> userApi.deleteAccessTokenV026(id, token)
+            ServerVersion.V26X -> userApi.deleteAccessTokenV026(id, token)
         }
 
     /** Number of whole days between now and [isoInstant]; 0 (= never) when unparsable. */
@@ -111,16 +111,16 @@ class UserRepositoryImpl @Inject constructor(
         0
     }
 
-    override suspend fun listWebhooks(creatorId: Int): List<Webhook> =
+    override suspend fun listWebhooks(creatorId: String): List<Webhook> =
         when (version) {
             ServerVersion.V024 -> webhookApi.listWebhooks("users/$creatorId")
             // v0.25 + v0.26: nested under user resource
-            else -> webhookApi.listWebhooksV025(creatorId.toString())
+            else -> webhookApi.listWebhooksV025(creatorId)
         }.webhooks.map { it.toDomain() }
 
     override suspend fun createWebhook(name: String, url: String): Webhook =
         webhookApi.createWebhook(CreateWebhookRequest(name, url)).toDomain()
 
     override suspend fun deleteWebhook(id: Int) =
-        webhookApi.deleteWebhook(id)
+        webhookApi.deleteWebhook(id.toString())
 }

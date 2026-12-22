@@ -20,7 +20,7 @@ class TagRepositoryImpl @Inject constructor(
     override suspend fun listTags(): List<Tag> {
         val user = authRepository.currentUser.value
             ?: throw IllegalStateException("Not authenticated")
-        val userId = user.id.toString()
+        val userId = user.resourceId
         val stats = when (version) {
             ServerVersion.V024 -> userApi.getUserStats(userId)
             // v0.25 + v0.26 both use :getStats

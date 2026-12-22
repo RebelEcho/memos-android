@@ -64,6 +64,15 @@ class ModernApiInterceptor @Inject constructor(
         if (userSetting != null) {
             return "${userSetting.groupValues[1]}/settings/GENERAL"
         }
+
+        // memos >= 26.10 addresses a single memo by its full resource name
+        // ("memos/{uid}"), while the legacy code only carries the bare uid.
+        val memoResource = Regex("^/api/memos/(?!memos/)([^/]+)(/.*)?$").find(path)
+        if (memoResource != null) {
+            val uid = memoResource.groupValues[1]
+            val rest = memoResource.groupValues[2]
+            return "/api/memos/memos/$uid$rest"
+        }
         return path
     }
 

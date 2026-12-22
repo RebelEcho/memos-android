@@ -157,4 +157,10 @@
     <!-- Failed to load -->
     <string name="failed_to_load_memo">加载备忘失败</string>
     <string name="failed_to_load_notifications">加载通知失败</string>
+
+    <!-- Visibility -->
+    <string name="visibility_public">公开</string>
+    <string name="visibility_protected">受保护</string>
+    <string name="visibility_private">私密</string>
+    <string name="visibility_unknown">未知</string>
 </resources>

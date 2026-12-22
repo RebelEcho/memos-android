@@ -117,7 +117,7 @@ internal fun MemoEditorScreen(
                     ) {
                         Visibility.entries.filter { it != Visibility.UNKNOWN }.forEach { v ->
                             DropdownMenuItem(
-                                text = { Text(v.name) },
+                                text = { VisibilityChip(visibility = v) },
                                 onClick = {
                                     viewModel.setVisibility(v)
                                     showMenu = false
