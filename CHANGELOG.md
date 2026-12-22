@@ -5,6 +5,22 @@ All notable changes to Memosly will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] - 2026-12-23
+
+### Fixed
+- **Home and Archive were empty on Memos server 26.10+.** The list filter still
+  used the legacy numeric `creator_id`, which the new CEL filter rejects; the
+  app now filters by the creator resource name (`users/<username>`).
+- **Opening your own profile returned 404 on Memos server 26.10+.** The user id
+  was parsed from the `uid` field, which the new API omits, so requests went to
+  `/api/users/0`. User resource names are now derived from `name`.
+- Visibility labels (public / protected / private) are string resources instead
+  of hardcoded English, so they follow the app language.
+
+### Added
+- Uncaught exceptions are written to `files/last_crash.txt` and copied to the
+  clipboard, so a crash can be reported without a debugger attached.
+
 ## [1.2.1] - 2026-07-19
 
 ### Fixed
@@ -130,6 +146,7 @@ Initial open source release.
 - Compatible with Memos server **v0.24**, **v0.25**, and **v0.26**
   (version-aware API handling, selected at login).
 
+[1.2.2]: https://github.com/whtis/memosly-android/releases/tag/v1.2.2
 [1.2.1]: https://github.com/whtis/memosly-android/releases/tag/v1.2.1
 [1.2.0]: https://github.com/whtis/memosly-android/releases/tag/v1.2.0
 [1.1.2]: https://github.com/whtis/memosly-android/releases/tag/v1.1.2

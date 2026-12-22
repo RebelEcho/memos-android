@@ -34,6 +34,15 @@ jobs:
         with:
           google-services-json-base64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
 
+      # Caching the debug keystore keeps the APK signature stable across runs,
+      # so a new build installs over the previous one instead of requiring an
+      # uninstall first.
+      - name: Cache debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
       - name: Assemble debug
         run: ./gradlew assembleDebug --stacktrace
 

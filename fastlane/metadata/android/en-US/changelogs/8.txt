@@ -1,0 +1,8 @@
+v1.2.2 - Fixes for Memos server 26.10+.
+
+Fixed:
+- Home and Archive showed nothing on Memos 26.10+: the list filter used the legacy numeric creator id, which the new filter syntax rejects.
+- Opening your profile returned 404 on Memos 26.10+.
+- Visibility labels are now translatable instead of hardcoded English.
+
+Added: a crash log written to files/last_crash.txt and copied to the clipboard.

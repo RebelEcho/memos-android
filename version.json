@@ -1,5 +1,5 @@
 {
-  "version": "1.2.1",
-  "release_notes": "Fixes attachments on Memos server v0.24.\n\n• Fixed: images, videos and files added to a memo were never linked on Memos server v0.24. The file uploaded fine but was attached to nothing — it sat on the server as an unused resource and appeared in no client. Images broke in v1.1.1 (before that they were embedded in the memo text, which hid the problem); video and file attachments never worked on v0.24. If you have attachments that went missing, re-add them and they will stick.\n• Fixed: when linking an attachment fails, the app now says so and keeps the editor open, instead of quietly saving a memo without it.\n\nMemos server v0.25 and v0.26 were not affected by this.",
-  "release_notes_zh": "修复 Memos 服务端 v0.24 上的附件问题。\n\n• 修复：在 Memos 服务端 v0.24 上，添加到备忘的图片、视频和文件从未被关联。文件上传是成功的，但没挂到任何备忘上 —— 在服务端显示为未使用资源，在任何客户端都看不到。图片自 v1.1.1 起损坏（在那之前图片会被嵌进备忘正文，掩盖了这个问题）；视频和文件在 v0.24 上从未正常工作过。如果你有附件「消失」了，重新添加一次即可正常保留。\n• 修复：附件关联失败时，App 现在会明确提示并保留编辑器内容，而不是静默保存一条没有附件的备忘。\n\nMemos 服务端 v0.25 和 v0.26 不受此问题影响。"
+  "version": "1.2.2",
+  "release_notes": "v1.2.2 - Fixes for Memos server 26.10+.\n\nFixed:\n- Home and Archive showed nothing on Memos 26.10+: the list filter used the legacy numeric creator id, which the new filter syntax rejects.\n- Opening your profile returned 404 on Memos 26.10+.\n- Visibility labels are now translatable instead of hardcoded English.\n\nAdded: a crash log written to files/last_crash.txt and copied to the clipboard.",
+  "release_notes_zh": "v1.2.2 - 修复 Memos 服务端 26.10+ 上的问题。\n\n修复：\n- 在 Memos 26.10+ 服务端上，首页与归档列表为空：列表过滤仍使用旧版数字 creator id，新版过滤语法已不接受。\n- 在 Memos 26.10+ 服务端上，打开个人中心返回 404。\n- 可见性标签（公开/受保护/私密）改为可翻译文本，不再写死英文。\n\n新增：\n- 崩溃日志会写入 files/last_crash.txt 并复制到剪贴板，无需调试器即可反馈崩溃。\n"
 }
