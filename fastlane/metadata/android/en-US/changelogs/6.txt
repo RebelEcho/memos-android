@@ -1,0 +1,9 @@
+v1.2.0 — Share photos and videos, plus an image fix.
+
+New:
+- Share images and videos to Memosly from any app, up to 9 at once. They upload straight into a new memo.
+- Files over 32 MB are refused up front instead of failing mid-upload.
+
+Fixed:
+- Images added in the editor never appeared on Memos server v0.25/v0.26 — they uploaded but linked to no memo, leaving the file invisible. Broken since v1.1.1; re-add any that went missing.
+- Sharing several files at once could silently drop some.
