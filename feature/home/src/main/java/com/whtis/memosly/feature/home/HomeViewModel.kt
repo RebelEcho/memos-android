@@ -271,11 +271,11 @@ class HomeViewModel @Inject constructor(
 
     private fun buildFilter(tagFilter: String?, searchQuery: String, user: User?): String? {
         val parts = mutableListOf<String>()
-        // Legacy servers only expose the numeric creator id, while memos >= 26.10
-        // dropped numeric ids entirely and matches on the username instead.
+        // memos >= 26.10 compares creator against the user resource name
+        // ("users/alice"); older servers take the numeric creator id instead.
         user?.let {
             if (tokenManager.serverVersion.value.isModernApi) {
-                parts.add("creator == \"${it.username.escapeCelStringLiteral()}\"")
+                parts.add("creator == \"${it.name.escapeCelStringLiteral()}\"")
             } else {
                 parts.add("creator_id == ${it.numericId}")
             }
