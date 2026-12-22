@@ -45,11 +45,22 @@ class AuthRepositoryImpl @Inject constructor(
         tokenManager.setServerVersion(version)
         sessionPreferences.serverVersion = version.name
 
-        val user = when (version) {
-            ServerVersion.V024 -> signInV024(username, password)
-            ServerVersion.V025 -> signInV025(username, password)
-            ServerVersion.V026 -> signInV026(username, password)
-            ServerVersion.V26X -> signInModern(username, password)
+        val user = try {
+            when (version) {
+                ServerVersion.V024 -> signInV024(username, password)
+                ServerVersion.V025 -> signInV025(username, password)
+                ServerVersion.V026 -> signInV026(username, password)
+                ServerVersion.V26X -> signInModern(username, password)
+            }
+        } catch (e: Exception) {
+            // memos >= 26.10 answers "410 Gone: API v1 has been removed" for the
+            // versioned gateway; transparently retry against the modern REST surface
+            // so an outdated version pick does not block sign-in.
+            if (version == ServerVersion.V26X || e.message?.contains("410") != true) throw e
+            Log.w(TAG, "signIn: legacy API removed (410), retrying with the modern API", e)
+            tokenManager.setServerVersion(ServerVersion.V26X)
+            sessionPreferences.serverVersion = ServerVersion.V26X.name
+            signInModern(username, password)
         }
 
         sessionPreferences.serverUrl = serverUrl
@@ -202,6 +213,24 @@ class AuthRepositoryImpl @Inject constructor(
             _isAuthenticated.value = true
             return user
         } catch (e: Exception) {
+            // memos >= 26.10 removed the v1 gateway; the pasted token is still valid,
+            // only the endpoint moved. Retry against the modern surface before failing.
+            if (version != ServerVersion.V26X && e.message?.contains("410") == true) {
+                Log.w(TAG, "token signIn: legacy API removed (410), retrying modern")
+                try {
+                    tokenManager.setServerVersion(ServerVersion.V26X)
+                    val user = getCurrentUser()
+                    sessionPreferences.serverVersion = ServerVersion.V26X.name
+                    sessionPreferences.serverUrl = serverUrl
+                    sessionPreferences.accessToken = cleanToken
+                    sessionPreferences.userId = user.id
+                    _currentUser.value = user
+                    _isAuthenticated.value = true
+                    return user
+                } catch (inner: Exception) {
+                    Log.w(TAG, "token signIn: modern retry failed", inner)
+                }
+            }
             // Token validation failed — clean up
             tokenManager.clear()
             throw Exception("Access token validation failed: ${e.message}")
@@ -240,7 +269,23 @@ class AuthRepositoryImpl @Inject constructor(
             _currentUser.value = user
             true
         } catch (e: HttpException) {
-            if (e.code() in listOf(401, 403)) {
+            if (e.code() == 410 && version != ServerVersion.V26X) {
+                // memos >= 26.10 removed the v1 gateway: migrate the stored session
+                // to the modern REST surface and retry once.
+                Log.w(TAG, "restoreSession: legacy API removed (410), switching to modern API")
+                tokenManager.setServerVersion(ServerVersion.V26X)
+                sessionPreferences.serverVersion = ServerVersion.V26X.name
+                try {
+                    val user = getCurrentUser()
+                    _isAuthenticated.value = true
+                    _currentUser.value = user
+                    true
+                } catch (inner: Exception) {
+                    Log.w(TAG, "restoreSession: modern retry failed", inner)
+                    _isAuthenticated.value = true
+                    true
+                }
+            } else if (e.code() in listOf(401, 403)) {
                 // Token is genuinely invalid — clear everything
                 Log.w(TAG, "restoreSession: auth failed (${e.code()}), clearing session")
                 tokenManager.clear()
