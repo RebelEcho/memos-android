@@ -69,6 +69,7 @@ import com.whtis.memosly.core.model.Resource
 import com.whtis.memosly.core.model.displayUrl
 import com.whtis.memosly.core.model.isImage
 import com.whtis.memosly.core.model.isVideo
+import com.whtis.memosly.core.ui.component.CaptchaDialog
 import com.whtis.memosly.core.ui.component.EmojiPicker
 import com.whtis.memosly.core.ui.component.ErrorContent
 import com.whtis.memosly.core.ui.component.LoadingContent
@@ -273,6 +274,17 @@ internal fun MemoDetailScreen(
             media = media,
             headers = authHeaders,
             onDismiss = { viewerMedia = null },
+        )
+    }
+
+    // Artalk answers a rejected comment with 403 + captcha image; the pending comment
+    // is re-sent automatically once the challenge is solved.
+    uiState.captchaImage?.let { image ->
+        CaptchaDialog(
+            imageDataUrl = image,
+            isSubmitting = uiState.isSendingComment,
+            onSubmit = viewModel::submitCaptcha,
+            onDismiss = viewModel::dismissCaptcha,
         )
     }
 }

@@ -1,5 +1,8 @@
 package com.whtis.memosly.core.network.api
 
+import com.whtis.memosly.core.network.dto.ArtalkCaptchaResponse
+import com.whtis.memosly.core.network.dto.ArtalkCaptchaVerifyRequest
+import com.whtis.memosly.core.network.dto.ArtalkCaptchaVerifyResponse
 import com.whtis.memosly.core.network.dto.ArtalkCommentsResponse
 import com.whtis.memosly.core.network.dto.ArtalkCreateCommentRequest
 import com.whtis.memosly.core.network.dto.ArtalkCreateCommentResponse
@@ -39,4 +42,19 @@ interface ArtalkApi {
         @Query("site_name") siteName: String,
         @Query("page_keys") pageKeys: String,
     ): ArtalkStatsResponse
+
+    /** Fetches a fresh captcha challenge; captchas are mandatory on protected sites. */
+    @GET
+    suspend fun getCaptcha(@Url url: String): ArtalkCaptchaResponse
+
+    /** Submits the captcha answer; the server then marks this client as verified. */
+    @POST
+    suspend fun verifyCaptcha(
+        @Url url: String,
+        @Body request: ArtalkCaptchaVerifyRequest,
+    ): ArtalkCaptchaVerifyResponse
+
+    /** Whether the current client session already passed the captcha challenge. */
+    @GET
+    suspend fun getCaptchaStatus(@Url url: String): ArtalkCaptchaVerifyResponse
 }

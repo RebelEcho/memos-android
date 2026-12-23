@@ -1,5 +1,5 @@
 {
-  "version": "1.2.5",
-  "release_notes": "v1.2.5 - Comments now run on Artalk. The comment panel reads and writes the same thread the website uses, so comments made on the site show up in the app and vice versa. Replies are nested under the comment they answer, comment counts come from Artalk page stats and match the site, and anonymous commenting keeps your name, email and link saved on the device. Sending a comment now shows progress and reports failures in the sheet.",
-  "release_notes_zh": "v1.2.5 - 评论改为接入 Artalk。评论面板与网页端读写同一条评论线程，网页上的评论会出现在 App 里，App 发的评论也会出现在网页上。回复按楼层嵌套显示在被回复的评论下方，评论数取自 Artalk 页面统计，与站点一致；匿名评论会把昵称、邮箱、网址保存在本机，默认以“匿名访客”发布。发送评论时输入框会显示进度，失败会在面板内提示原因。"
+  "version": "1.2.6",
+  "release_notes": "v1.2.6 - Comment sending is fixed. Artalk rejects anonymous posts without an email, which surfaced as a raw HTTP 400; comments now always carry a fallback contact address, failures are reported in plain words instead of an exception dump, and when the site asks for an image captcha the app shows it, verifies the answer and re-sends the comment on its own. Comment authors and timestamps now also read the fields Artalk 2.10 actually returns, so nicknames and posting times render correctly.",
+  "release_notes_zh": "v1.2.6 - 修复评论发送失败。Artalk 不给匿名评论兜底邮箱时会直接拒绝，界面上表现为裸的 HTTP 400；现在每次提交都会带上兜底联系邮箱，失败原因改为中文可读提示而不再把异常原文抛给用户，站点要求图片验证码时会弹出验证码、校验通过后自动把这条评论重新发出。同时按 Artalk 2.10 实际返回的字段读取昵称与时间，评论作者名和发表时间显示正常。"
 }

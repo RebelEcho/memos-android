@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.flow.first
+import com.whtis.memosly.core.ui.component.CaptchaDialog
 import com.whtis.memosly.core.ui.component.MediaViewerDialog
 import com.whtis.memosly.core.ui.component.ViewableMedia
 import com.whtis.memosly.feature.home.CommentBottomSheet
@@ -54,6 +55,7 @@ internal fun ExploreScreen(
     val commentCounts by viewModel.commentCounts.collectAsStateWithLifecycle()
     val commentSubmitting by viewModel.commentSubmitting.collectAsStateWithLifecycle()
     val commentError by viewModel.commentError.collectAsStateWithLifecycle()
+    val captchaImage by viewModel.captchaImage.collectAsStateWithLifecycle()
     val memos = viewModel.memos.collectAsLazyPagingItems()
     val scrollToTop by viewModel.scrollToTop.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -144,6 +146,15 @@ internal fun ExploreScreen(
             },
             isSubmitting = commentSubmitting,
             errorMessage = commentError,
+        )
+    }
+
+    captchaImage?.let { image ->
+        CaptchaDialog(
+            imageDataUrl = image,
+            isSubmitting = commentSubmitting,
+            onSubmit = { code -> viewModel.submitCaptcha(code) },
+            onDismiss = { viewModel.dismissCaptcha() },
         )
     }
 

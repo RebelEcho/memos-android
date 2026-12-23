@@ -60,6 +60,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.flow.first
 import com.whtis.memosly.core.model.Memo
 import com.whtis.memosly.core.model.Reaction
+import com.whtis.memosly.core.ui.component.CaptchaDialog
 import com.whtis.memosly.core.ui.component.LoadingContent
 import com.whtis.memosly.core.markdown.MarkdownPreview
 import com.whtis.memosly.core.ui.component.MemoCard
@@ -93,6 +94,7 @@ internal fun HomeScreen(
     val commentCounts by viewModel.commentCounts.collectAsStateWithLifecycle()
     val commentSubmitting by viewModel.commentSubmitting.collectAsStateWithLifecycle()
     val commentError by viewModel.commentError.collectAsStateWithLifecycle()
+    val captchaImage by viewModel.captchaImage.collectAsStateWithLifecycle()
     val creatorNames by viewModel.creatorNames.collectAsStateWithLifecycle()
     val memos = viewModel.memos.collectAsLazyPagingItems()
     val scrollToTop by viewModel.scrollToTop.collectAsStateWithLifecycle()
@@ -215,10 +217,22 @@ internal fun HomeScreen(
             onSend = { content -> viewModel.sendComment(memoId, content) },
             onDismiss = {
                 viewModel.clearCommentError()
+                viewModel.dismissCaptcha()
                 viewModel.closeCommentSheet()
             },
             isSubmitting = commentSubmitting,
             errorMessage = commentError,
+        )
+    }
+
+    // Artalk rejects anonymous posts with 403 + captcha image; the pending comment is
+    // re-sent automatically once the challenge is solved.
+    captchaImage?.let { image ->
+        CaptchaDialog(
+            imageDataUrl = image,
+            isSubmitting = commentSubmitting,
+            onSubmit = { code -> viewModel.submitCaptcha(code) },
+            onDismiss = { viewModel.dismissCaptcha() },
         )
     }
 

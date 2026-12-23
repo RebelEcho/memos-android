@@ -5,6 +5,15 @@ All notable changes to Memosly will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.6] - 2026-12-23
+
+### Fixed
+
+- Sending a comment no longer fails with a bare HTTP 400: Artalk rejects anonymous posts that carry no email, so every submission now falls back to a contact address while still using the saved identity when one exists.
+- Comment failures are translated into readable reasons (missing field, moderating site, network trouble) instead of echoing the raw `HttpException` text into the sheet.
+- Sites that protect comment posting with an image captcha now work: the challenge is shown in a dialog, the answer is verified and the pending comment is re-sent automatically.
+- Comment nicknames and timestamps read the fields Artalk 2.10 actually returns (`nick`, `date`), so authors and posting times no longer render empty.
+
 ## [1.2.5] - 2026-12-23
 ### Added
 - Comment panel now talks to Artalk instead of the memos comment API, so the app shows the very thread the website shows: comments written on the web appear in the app, and comments written in the app appear on the web.
@@ -185,6 +194,7 @@ Initial open source release.
 - Compatible with Memos server **v0.24**, **v0.25**, and **v0.26**
   (version-aware API handling, selected at login).
 
+[1.2.6]: https://github.com/RebelEcho/memos-android/releases/tag/v1.2.6
 [1.2.5]: https://github.com/RebelEcho/memos-android/releases/tag/v1.2.5
 [1.2.4]: https://github.com/whtis/memosly-android/releases/tag/v1.2.4
 [1.2.3]: https://github.com/whtis/memosly-android/releases/tag/v1.2.3

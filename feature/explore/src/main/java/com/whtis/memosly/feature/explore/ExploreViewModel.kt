@@ -7,6 +7,7 @@ import androidx.paging.cachedIn
 import com.whtis.memosly.core.common.AnalyticsHelper
 import com.whtis.memosly.core.common.escapeCelStringLiteral
 import com.whtis.memosly.core.data.repository.ARTALK_CREATOR_PREFIX
+import com.whtis.memosly.core.data.repository.CommentCaptchaRequiredException
 import com.whtis.memosly.core.data.repository.AuthRepository
 import com.whtis.memosly.core.data.repository.CommentRepository
 import com.whtis.memosly.core.data.repository.MemoRepository
@@ -68,6 +69,13 @@ class ExploreViewModel @Inject constructor(
 
     private val _commentError = MutableStateFlow<String?>(null)
     val commentError: StateFlow<String?> = _commentError.asStateFlow()
+
+    /** Image captcha the server demands before the pending comment is accepted. */
+    private val _captchaImage = MutableStateFlow<String?>(null)
+    val captchaImage: StateFlow<String?> = _captchaImage.asStateFlow()
+
+    /** Comment held back by the captcha challenge, ready to be re-sent. */
+    private var pendingComment: Pair<String, String>? = null
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -216,15 +224,15 @@ class ExploreViewModel @Inject constructor(
 
     fun sendComment(memoUid: String, content: String) {
         if (content.isBlank() || _commentSubmitting.value) return
+        pendingComment = memoUid to content
         viewModelScope.launch {
             _commentSubmitting.value = true
             _commentError.value = null
             try {
-                commentRepository.createComment(memoUid, content)
-                _commentSheetMemoId.value = null
-                val comments = commentRepository.getComments(memoUid)
-                _commentPreviews.value = _commentPreviews.value + (memoUid to comments.take(3))
-                _commentCounts.value = _commentCounts.value + (memoUid to comments.size)
+                publishComment(memoUid, content)
+            } catch (e: CommentCaptchaRequiredException) {
+                _captchaImage.value = e.imageDataUrl
+                _commentError.value = CAPTCHA_HINT
             } catch (e: Exception) {
                 _commentError.value = e.message ?: COMMENT_SEND_FAILED
             } finally {
@@ -233,11 +241,56 @@ class ExploreViewModel @Inject constructor(
         }
     }
 
+    /** Solves the pending challenge and re-sends the comment waiting behind it. */
+    fun submitCaptcha(code: String) {
+        val pending = pendingComment ?: return
+        if (_commentSubmitting.value) return
+        viewModelScope.launch {
+            _commentSubmitting.value = true
+            _commentError.value = null
+            try {
+                if (!commentRepository.verifyCaptcha(code)) {
+                    _commentError.value = CAPTCHA_WRONG
+                    _captchaImage.value = runCatching { commentRepository.requestCaptcha() }
+                        .getOrNull() ?: _captchaImage.value
+                    return@launch
+                }
+                _captchaImage.value = null
+                publishComment(pending.first, pending.second)
+            } catch (e: CommentCaptchaRequiredException) {
+                _captchaImage.value = e.imageDataUrl
+                _commentError.value = CAPTCHA_HINT
+            } catch (e: Exception) {
+                _commentError.value = e.message ?: COMMENT_SEND_FAILED
+            } finally {
+                _commentSubmitting.value = false
+            }
+        }
+    }
+
+    /** Drops the challenge; the pending comment is discarded as well. */
+    fun dismissCaptcha() {
+        _captchaImage.value = null
+        pendingComment = null
+        _commentError.value = null
+    }
+
+    private suspend fun publishComment(memoUid: String, content: String) {
+        commentRepository.createComment(memoUid, content)
+        pendingComment = null
+        _commentSheetMemoId.value = null
+        val comments = commentRepository.getComments(memoUid)
+        _commentPreviews.value = _commentPreviews.value + (memoUid to comments.take(3))
+        _commentCounts.value = _commentCounts.value + (memoUid to comments.size)
+    }
+
     fun clearCommentError() {
         _commentError.value = null
     }
 
     private companion object {
         const val COMMENT_SEND_FAILED = "评论发送失败"
+        const val CAPTCHA_HINT = "评论站启用了图片验证码，请输入后重试"
+        const val CAPTCHA_WRONG = "验证码不正确，已刷新，请重新输入"
     }
 }

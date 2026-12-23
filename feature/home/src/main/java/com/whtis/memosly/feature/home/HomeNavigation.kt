@@ -21,6 +21,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
+import com.whtis.memosly.core.ui.component.CaptchaDialog
 import com.whtis.memosly.core.ui.component.MediaViewerDialog
 import com.whtis.memosly.core.ui.component.ViewableMedia
 import androidx.navigation.NavController
@@ -55,6 +56,9 @@ fun HomeTabContent(
     val reactionOverrides by viewModel.reactionOverrides.collectAsStateWithLifecycle()
     val emojiPickerMemoId by viewModel.emojiPickerMemoId.collectAsStateWithLifecycle()
     val commentSheetMemoId by viewModel.commentSheetMemoId.collectAsStateWithLifecycle()
+    val commentSubmitting by viewModel.commentSubmitting.collectAsStateWithLifecycle()
+    val commentError by viewModel.commentError.collectAsStateWithLifecycle()
+    val captchaImage by viewModel.captchaImage.collectAsStateWithLifecycle()
     val commentPreviews by viewModel.commentPreviews.collectAsStateWithLifecycle()
     val creatorNames by viewModel.creatorNames.collectAsStateWithLifecycle()
     val memos = viewModel.memos.collectAsLazyPagingItems()
@@ -125,7 +129,22 @@ fun HomeTabContent(
     commentSheetMemoId?.let { memoId ->
         CommentBottomSheet(
             onSend = { content -> viewModel.sendComment(memoId, content) },
-            onDismiss = { viewModel.closeCommentSheet() },
+            onDismiss = {
+                viewModel.clearCommentError()
+                viewModel.dismissCaptcha()
+                viewModel.closeCommentSheet()
+            },
+            isSubmitting = commentSubmitting,
+            errorMessage = commentError,
+        )
+    }
+
+    captchaImage?.let { image ->
+        CaptchaDialog(
+            imageDataUrl = image,
+            isSubmitting = commentSubmitting,
+            onSubmit = { code -> viewModel.submitCaptcha(code) },
+            onDismiss = { viewModel.dismissCaptcha() },
         )
     }
 

@@ -5,10 +5,14 @@ import com.whtis.memosly.core.model.MemoState
 import com.whtis.memosly.core.model.Visibility
 import com.whtis.memosly.core.network.SessionPreferences
 import com.whtis.memosly.core.network.api.ArtalkApi
+import com.whtis.memosly.core.network.dto.ArtalkCaptchaVerifyRequest
 import com.whtis.memosly.core.network.dto.ArtalkCommentDto
 import com.whtis.memosly.core.network.dto.ArtalkCreateCommentRequest
+import com.whtis.memosly.core.network.dto.ArtalkCreateCommentResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import retrofit2.HttpException
+import java.io.IOException
 import java.net.URI
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,22 +43,56 @@ class CommentRepositoryImpl @Inject constructor(
     ): Memo = withContext(Dispatchers.IO) {
         val pageKey = pageKeyOf(memoUid)
         val identity = resolveIdentity()
-        val created = artalkApi.createComment(
-            url = endpoint("comments"),
-            request = ArtalkCreateCommentRequest(
-                content = content.trim(),
-                name = identity.name,
-                email = identity.email,
-                link = identity.link,
-                rid = replyToId ?: 0,
-                pageKey = pageKey,
-                pageTitle = pageKey,
-                siteName = siteName(),
-                ua = USER_AGENT,
-            ),
-        )
+        val created = try {
+            artalkApi.createComment(
+                url = endpoint("comments"),
+                request = ArtalkCreateCommentRequest(
+                    content = content.trim(),
+                    name = identity.name,
+                    // Artalk rejects anonymous posts without an email ("邮箱必须填写").
+                    email = identity.email.ifBlank { DEFAULT_AUTHOR_EMAIL },
+                    link = identity.link,
+                    rid = replyToId ?: 0,
+                    pageKey = pageKey,
+                    pageTitle = pageKey,
+                    siteName = siteName(),
+                    ua = USER_AGENT,
+                ),
+            )
+        } catch (e: HttpException) {
+            throw translate(e)
+        } catch (e: IOException) {
+            throw CommentSubmitException(NETWORK_FAILED)
+        }
         created.comment?.toMemo(pageKey, parentCreator = null)
-            ?: throw IllegalStateException(CREATE_FAILED)
+            ?: created.toMemoOrNull(pageKey, identity.name)
+            ?: throw CommentSubmitException(CREATE_FAILED)
+    }
+
+    override suspend fun requestCaptcha(): String = withContext(Dispatchers.IO) {
+        val response = try {
+            artalkApi.getCaptcha(endpoint("captcha"))
+        } catch (e: HttpException) {
+            throw translate(e)
+        } catch (e: IOException) {
+            throw CommentSubmitException(NETWORK_FAILED)
+        }
+        response.imgData.ifBlank { throw CommentSubmitException(CAPTCHA_UNAVAILABLE) }
+    }
+
+    override suspend fun verifyCaptcha(code: String): Boolean = withContext(Dispatchers.IO) {
+        if (code.isBlank()) return@withContext false
+        val response = try {
+            artalkApi.verifyCaptcha(
+                url = endpoint("captcha/verify"),
+                request = ArtalkCaptchaVerifyRequest(code.trim()),
+            )
+        } catch (e: HttpException) {
+            throw translate(e)
+        } catch (e: IOException) {
+            throw CommentSubmitException(NETWORK_FAILED)
+        }
+        response.isPass || response.success || response.msg.equals("success", ignoreCase = true)
     }
 
     override suspend fun getCommentCounts(memoUids: List<String>): Map<String, Int> {
@@ -112,7 +150,10 @@ class CommentRepositoryImpl @Inject constructor(
     }
 
     private fun ArtalkCommentDto.displayAuthor(): String =
-        name.trim().ifBlank { DEFAULT_AUTHOR_NAME }.replace('/', '／')
+        name.ifBlank { nick }.trim().ifBlank { DEFAULT_AUTHOR_NAME }.replace('/', '／')
+
+    /** Artalk 2.10 sends `date`, older builds `created_at`; either one is fine. */
+    private fun ArtalkCommentDto.timestamp(): String = createdAt.ifBlank { date }
 
     private fun ArtalkCommentDto.toMemo(pageKey: String, parentCreator: String?): Memo {
         val author = displayAuthor()
@@ -123,9 +164,9 @@ class CommentRepositoryImpl @Inject constructor(
             name = "artalk/comments/$id",
             uid = id.toString(),
             creator = "artalk/$author",
-            createTime = createdAt,
-            updateTime = createdAt,
-            displayTime = createdAt,
+            createTime = timestamp(),
+            updateTime = timestamp(),
+            displayTime = timestamp(),
             content = text,
             visibility = Visibility.PUBLIC,
             state = MemoState.NORMAL,
@@ -136,6 +177,38 @@ class CommentRepositoryImpl @Inject constructor(
             tags = emptyList(),
             snippet = text.take(SNIPPET_LENGTH),
         )
+    }
+
+    /**
+     * Artalk answers a rejected post with a JSON body: `msg` carries the reason and
+     * `img_data` signals that an image captcha has to be solved first.
+     */
+    private fun translate(error: HttpException): Exception {
+        val body = runCatching { error.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+        val captchaImage = jsonField(body, "img_data")
+        if (!captchaImage.isNullOrBlank()) return CommentCaptchaRequiredException(captchaImage)
+        val message = jsonField(body, "msg") ?: jsonField(body, "message")
+        return CommentSubmitException(
+            message?.takeIf { it.isNotBlank() } ?: "评论提交失败（HTTP ${error.code()}）",
+        )
+    }
+
+    /** Reads a flat string field without pulling a JSON parser into the repository. */
+    private fun jsonField(body: String, field: String): String? {
+        if (body.isBlank()) return null
+        val pattern = Regex("\"$field\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+        return pattern.find(body)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+    }
+
+    /** Artalk 2.10 echoes the created comment at the top level instead of nesting it. */
+    private fun ArtalkCreateCommentResponse.toMemoOrNull(pageKey: String, author: String): Memo? {
+        if (id <= 0) return null
+        return ArtalkCommentDto(
+            id = id,
+            content = content,
+            name = author,
+            createdAt = createdAt.ifBlank { date },
+        ).toMemo(pageKey, parentCreator = null)
     }
 
     private fun endpoint(path: String): String = "${origin()}$ARTALK_API_PATH/$path"
@@ -166,10 +239,13 @@ class CommentRepositoryImpl @Inject constructor(
         const val DEFAULT_ORIGIN = "https://memos.rebelecho.vip"
         const val SITE_NAME = "RebelEcho"
         const val DEFAULT_AUTHOR_NAME = "匿名访客"
+        const val DEFAULT_AUTHOR_EMAIL = "anonymous@example.com"
         const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14) Memosly"
         const val COMMENT_PAGE_LIMIT = 100
         const val STATS_CHUNK_SIZE = 50
         const val SNIPPET_LENGTH = 80
         const val CREATE_FAILED = "评论提交失败，请检查网络或评论配置"
+        const val CAPTCHA_UNAVAILABLE = "验证码加载失败，请稍后重试"
+        const val NETWORK_FAILED = "网络异常，评论未发送"
     }
 }
